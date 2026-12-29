@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Новорічний сюрприз</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;text-align:center;
+ background:#8f1d2c;color:#fff;font:18px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+svg{width:min(56vw,220px);height:auto}
+h1{font-size:32px;line-height:1.15;margin:24px 0 8px}
+p{margin:0 auto;max-width:32ch}
+a{display:inline-block;margin-top:24px;padding:14px 28px;border-radius:999px;background:#fff;color:#8f1d2c;font-weight:700;text-decoration:none}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<svg viewBox="0 0 200 200" aria-hidden="true">
+<rect x="30" y="90" width="140" height="95" rx="6" fill="#f6e7d2"/>
+<rect x="20" y="65" width="160" height="34" rx="6" fill="#fff"/>
+<rect x="88" y="65" width="24" height="120" fill="#1f6b4a"/>
+<path d="M100 65C70 65 45 50 55 32s40 3 45 33c5-30 35-51 45-33s-15 33-45 33z" fill="none" stroke="#1f6b4a" stroke-width="11" stroke-linejoin="round"/>
+</svg>
+<h1 id="title">Відкриваємо сюрприз…</h1>
+<p id="text"></p>
+<a id="go" hidden>Відкрити</a>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+
+function show(title, text, label, href) {
+  $('title').textContent = title;
+  $('text').textContent = text;
+  $('go').hidden = !label;
+  if (label) { $('go').textContent = label; $('go').href = href; }
+}
+
+async function open() {
+  const code = location.hash.slice(1).trim().toLowerCase();
+  if (!code) return show('З Новим роком!', 'Щоб відкрити свій сюрприз, відскануйте QR-код на подарунку.');
+
+  let links;
+  try {
+    const r = await fetch('links.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    links = await r.json();
+  } catch (e) {
+    show('Не вдалося завантажити', 'Перевірте інтернет і спробуйте ще раз.', 'Спробувати ще раз', location.href);
+    $('go').onclick = ev => { ev.preventDefault(); location.reload(); };
+    return;
+  }
+  $('go').onclick = null;
+
+  if (!Object.hasOwn(links, code)) return show('Код не знайдено', 'Спробуйте відсканувати QR-код ще раз.');
+
+  const url = String(links[code] || '').trim();
+  if (!/^https:\/\//i.test(url)) return show('Сюрприз ще готується', 'Зазирніть сюди трохи пізніше, QR-код залишиться той самий.');
+
+  // Кнопка лишається на випадок, якщо автоматичний перехід не спрацює
+  show('Відкриваємо сюрприз…', 'Якщо нічого не сталося, натисніть кнопку.', 'Відкрити', url);
+  location.replace(url);
+}
+
+addEventListener('hashchange', open);
+open();
+</script>
+</body>
+</html>
